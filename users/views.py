@@ -83,7 +83,7 @@ class UserViewSet(RetrieveModelMixin, DestroyModelMixin, GenericViewSet[User]):
     @action(
         detail=False,
         methods=[HTTPMethod.POST],
-        url_path='login-init',
+        url_path='auth-init',
         authentication_classes=[],
         permission_classes=[],
     )
@@ -115,6 +115,7 @@ class UserViewSet(RetrieveModelMixin, DestroyModelMixin, GenericViewSet[User]):
     @action(
         detail=False,
         methods=[HTTPMethod.POST],
+        url_path='auth-telegram',
         authentication_classes=[],
         permission_classes=[],
     )
@@ -155,7 +156,7 @@ class UserViewSet(RetrieveModelMixin, DestroyModelMixin, GenericViewSet[User]):
     @action(
         detail=False,
         methods=[HTTPMethod.POST],
-        url_path='login-email',
+        url_path='email-auth',
         authentication_classes=[],
         permission_classes=[],
     )
