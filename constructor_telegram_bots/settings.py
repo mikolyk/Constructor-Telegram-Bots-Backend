@@ -87,14 +87,23 @@ TELEGRAM_BOTS_HUB_LOGS_VOLUME: Final[str | None] = os.getenv(
 )
 
 
+def _get_env_list(name: str) -> list[str]:
+    return [item.strip() for item in os.getenv(name, '').split(',') if item.strip()]
+
+
 ALLOWED_HOSTS: Final[list[str]] = (
-    ['constructor.exg1o.org'] if MODE == Mode.PRODUCTION else ['*']
+    _get_env_list('ALLOWED_HOSTS')
+    or ([APP_URL.host] if MODE == Mode.PRODUCTION and APP_URL.host else ['*'])
 )
 CSRF_TRUSTED_ORIGINS: Final[list[str]] = (
-    ['https://*.exg1o.org']
-    if MODE == Mode.PRODUCTION
-    else ['http://localhost:8000', 'http://127.0.0.1:8000']
+    _get_env_list('CSRF_TRUSTED_ORIGINS')
+    or (
+        [f'{APP_URL.scheme}://{APP_URL.host}']
+        if MODE == Mode.PRODUCTION and APP_URL.host
+        else ['http://localhost:8000', 'http://127.0.0.1:8000']
+    )
 )
+SECURE_PROXY_SSL_HEADER: Final[tuple[str, str]] = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 CSRF_COOKIE_AGE: Final[int] = int(timedelta(weeks=4).total_seconds())
 SESSION_COOKIE_AGE: Final[int] = int(timedelta(weeks=4).total_seconds())
