@@ -175,7 +175,9 @@ class UserViewSet(RetrieveModelMixin, DestroyModelMixin, GenericViewSet[User]):
         ):
             raise AuthenticationFailed()
 
-        refresh_token: RefreshToken = user_login(request, user)
+        refresh_token: RefreshToken = user_login(
+            request, user, backend='django.contrib.auth.backends.ModelBackend'
+        )
 
         return Response(
             {
@@ -225,7 +227,9 @@ class UserViewSet(RetrieveModelMixin, DestroyModelMixin, GenericViewSet[User]):
         user.set_password(password)
         user.save()
 
-        refresh_token: RefreshToken = user_login(request, user)
+        refresh_token: RefreshToken = user_login(
+            request, user, backend='django.contrib.auth.backends.ModelBackend'
+        )
 
         return Response(
             {

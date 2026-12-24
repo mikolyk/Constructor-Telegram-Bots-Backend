@@ -308,7 +308,10 @@ TEMPLATES: Final[list[dict[str, Any]]] = [
     },
 ]
 
-AUTHENTICATION_BACKENDS: Final[list[str]] = ['users.backends.TelegramBackend']
+AUTHENTICATION_BACKENDS: Final[list[str]] = [
+    'users.backends.TelegramBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
 
 AUTH_USER_MODEL: Final[str] = 'users.User'
 ROOT_URLCONF: Final[str] = 'constructor_telegram_bots.urls'

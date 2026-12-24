@@ -32,8 +32,12 @@ def authenticate_token[JWT: (RefreshToken, AccessToken)](
     return user, token
 
 
-def user_login(request: HttpRequest, user: User) -> RefreshToken:
-    login(request, user)
+def user_login(
+    request: HttpRequest,
+    user: User,
+    backend: str = 'users.backends.TelegramBackend',
+) -> RefreshToken:
+    login(request, user, backend=backend)
     return RefreshToken.for_user(user)
 
 
