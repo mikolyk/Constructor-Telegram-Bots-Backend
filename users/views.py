@@ -30,6 +30,8 @@ from .models import Token, User
 from .permissions import IsTermsAccepted
 from .serializers import (
     TokenSerializer,
+    UserEmailLoginSerializer,
+    UserEmailRegisterSerializer,
     UserLoginSerializer,
     UserSerializer,
     UserTokenRefreshSerializer,
@@ -136,6 +138,100 @@ class UserViewSet(RetrieveModelMixin, DestroyModelMixin, GenericViewSet[User]):
                 'refresh_token': str(refresh_token),
                 'access_token': str(refresh_token.access_token),
             }
+        )
+
+    @extend_schema(
+        request=UserEmailLoginSerializer,
+        responses={
+            status.HTTP_200_OK: inline_serializer(
+                name='UserEmailLoginResponse',
+                fields={
+                    'refresh_token': serializers.CharField(read_only=True),
+                    'access_token': serializers.CharField(read_only=True),
+                },
+            )
+        },
+    )
+    @action(
+        detail=False,
+        methods=[HTTPMethod.POST],
+        url_path='login-email',
+        authentication_classes=[],
+        permission_classes=[],
+    )
+    def login_email(self, request: Request) -> Response:
+        serializer = UserEmailLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        email: str = serializer.validated_data['email'].strip().lower()
+        password: str = serializer.validated_data['password']
+        user: User | None = User.objects.filter(email__iexact=email).first()
+
+        if (
+            user is None
+            or not user.is_active
+            or not user.check_password(password)
+        ):
+            raise AuthenticationFailed()
+
+        refresh_token: RefreshToken = user_login(request, user)
+
+        return Response(
+            {
+                'refresh_token': str(refresh_token),
+                'access_token': str(refresh_token.access_token),
+            }
+        )
+
+    @extend_schema(
+        request=UserEmailRegisterSerializer,
+        responses={
+            status.HTTP_201_CREATED: inline_serializer(
+                name='UserEmailRegisterResponse',
+                fields={
+                    'refresh_token': serializers.CharField(read_only=True),
+                    'access_token': serializers.CharField(read_only=True),
+                },
+            )
+        },
+    )
+    @action(
+        detail=False,
+        methods=[HTTPMethod.POST],
+        url_path='register-email',
+        authentication_classes=[],
+        permission_classes=[],
+    )
+    def register_email(self, request: Request) -> Response:
+        serializer = UserEmailRegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        email: str = serializer.validated_data['email']
+        password: str = serializer.validated_data['password']
+        first_name: str = (
+            serializer.validated_data.get('first_name', '').strip()
+            or email.split('@', 1)[0][:64]
+            or 'User'
+        )
+
+        user = User(
+            email=email,
+            telegram_id=None,
+            first_name=first_name,
+            accepted_terms=True,
+            terms_accepted_date=timezone.now(),
+        )
+        user.set_password(password)
+        user.save()
+
+        refresh_token: RefreshToken = user_login(request, user)
+
+        return Response(
+            {
+                'refresh_token': str(refresh_token),
+                'access_token': str(refresh_token.access_token),
+            },
+            status=status.HTTP_201_CREATED,
         )
 
     @extend_schema(request=None, responses={status.HTTP_204_NO_CONTENT: None})

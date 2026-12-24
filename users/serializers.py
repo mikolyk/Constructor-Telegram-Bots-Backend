@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from premium.models import Subscription
@@ -22,6 +23,7 @@ class UserSerializer(serializers.ModelSerializer[User]):
         fields = [
             'id',
             'telegram_id',
+            'email',
             'first_name',
             'last_name',
             'full_name',
@@ -36,6 +38,29 @@ class UserSerializer(serializers.ModelSerializer[User]):
 class UserLoginSerializer(serializers.Serializer[User]):
     code = serializers.CharField(write_only=True)
     redirect_uri = serializers.URLField(write_only=True)
+
+
+class UserEmailLoginSerializer(serializers.Serializer[User]):
+    email = serializers.EmailField(write_only=True)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+
+class UserEmailRegisterSerializer(serializers.Serializer[User]):
+    email = serializers.EmailField(write_only=True)
+    password = serializers.CharField(
+        write_only=True, min_length=8, max_length=128, trim_whitespace=False
+    )
+    first_name = serializers.CharField(
+        write_only=True, required=False, allow_blank=True, max_length=64
+    )
+
+    def validate_email(self, value: str) -> str:
+        email: str = value.strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError(
+                _('Пользователь с таким email уже существует.')
+            )
+        return email
 
 
 class UserTokenRefreshSerializer(serializers.Serializer[User]):

@@ -16,12 +16,33 @@ import hashlib
 
 
 class UserManager(BaseUserManager['User']):
-    def create_superuser(self, **fields: Any) -> User:
-        return self.create(is_staff=True, is_superuser=True, **fields)
+    def create_user(
+        self, email: str | None = None, password: str | None = None, **fields: Any
+    ) -> User:
+        if email:
+            fields['email'] = self.normalize_email(email).lower()
+        user = self.model(**fields)
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unusable_password()
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(
+        self, email: str | None = None, password: str | None = None, **fields: Any
+    ) -> User:
+        fields.setdefault('is_staff', True)
+        fields.setdefault('is_superuser', True)
+        fields.setdefault('first_name', 'Admin')
+        return self.create_user(email, password, **fields)
 
 
 class User(AbstractBaseUser, PermissionsMixin):
-    telegram_id = models.PositiveBigIntegerField('Telegram ID', unique=True)
+    telegram_id = models.PositiveBigIntegerField(
+        'Telegram ID', unique=True, null=True, blank=True
+    )
+    email = models.EmailField(_('Email'), unique=True, null=True, blank=True)
     first_name = models.CharField(_('Имя'), max_length=64)
     last_name = models.CharField(_('Фамилия'), max_length=64, null=True)
     accepted_terms = models.BooleanField(_('Принятие условий сервиса'), default=False)
@@ -47,25 +68,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         verbose_name_plural = _('Пользователи')
 
     def __str__(self) -> str:
-        return f'{self.full_name} (Telegram ID: {self.telegram_id})'
-
-    @property  # type: ignore [override]
-    def password(self) -> None:
-        """
-        Django compatibility stub. DON'T USE DIRECTLY.
-
-        Use token-based authentication instead.
-        """
-        raise NotImplementedError('Password management not supported.')
-
-    @password.setter  # type: ignore [override]
-    def password(self, value: str) -> None:
-        """
-        Django compatibility stub. DON'T USE DIRECTLY.
-
-        Use token-based authentication instead.
-        """
-        raise NotImplementedError('Password management not supported.')
+        identifier: Any = self.email or self.telegram_id
+        return f'{self.full_name} ({identifier})'
 
     @property
     def full_name(self) -> str:
@@ -81,33 +85,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     def get_short_name(self) -> str:
         """Django compatibility stub. DON'T USE DIRECTLY."""
         return self.first_name
-
-    def set_password(self, password: str | None) -> None:
-        """
-        Django compatibility stub. DON'T USE DIRECTLY.
-
-        Use token-based authentication instead.
-        """
-        raise NotImplementedError('Use token-based authentication instead.')
-
-    def check_password(self, password: str) -> bool:
-        return False
-
-    def set_unusable_password(self) -> None:
-        """
-        Django compatibility stub. DON'T USE DIRECTLY.
-
-        Use token-based authentication instead.
-        """
-        raise NotImplementedError('This operation is not applicable.')
-
-    def has_usable_password(self) -> bool:
-        """
-        Django compatibility stub. DON'T USE DIRECTLY.
-
-        Use token-based authentication instead.
-        """
-        return False
 
     def _get_session_auth_hash(self, secret: Any | None = None) -> str:
         salt: str = 'users.models.User.get_session_auth_hash'

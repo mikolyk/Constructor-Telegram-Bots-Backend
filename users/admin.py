@@ -14,7 +14,7 @@ from typing import Any, Literal
 @admin.register(User)
 class UserAdmin(admin.ModelAdmin[User]):
     date_hierarchy = 'joined_date'
-    search_fields = ['telegram_id', 'first_name', 'last_name']
+    search_fields = ['telegram_id', 'email', 'first_name', 'last_name']
     list_filter = [
         'accepted_terms',
         'terms_accepted_date',
